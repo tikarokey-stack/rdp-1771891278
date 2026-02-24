@@ -1,0 +1,28 @@
+name: RDP
+on:
+  workflow_dispatch:
+jobs:
+  rdp:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: Enable RDP
+        run: |
+          net user RDP rdpku321 /add
+          net localgroup administrators RDP /add
+          netsh advfirewall firewall add rule name=RDP dir=in action=allow protocol=TCP localport=3389
+      - name: Install Tailscale
+        run: |
+          curl -L https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe -o ts.exe
+          start /wait ts.exe /S
+      - name: Connect Tailscale
+        run: |
+          "%ProgramFiles%\Tailscale\tailscale.exe" up --authkey=tskey-auth-kgkQe22KMn11CNTRL-vUX4zqdNvYXpSusR87xrYXUJ2KKsssaE --hostname=rdp-master --reset
+          "%ProgramFiles%\Tailscale\tailscale.exe" ip -4 > ip.txt
+      - name: Send Telegram
+        run: |
+          set /p IP=<ip.txt
+          curl -s -X POST https://api.telegram.org/bot7302399722:AAGrtw9uVa76lU0immZEa2p1_86oDr3R7gU/sendMessage -d chat_id=6008302511 -d text=RDP_READY_%IP%
+      - name: Keep Alive + Rotate
+        run: |
+          timeout /t 19800
